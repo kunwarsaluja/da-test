@@ -2,7 +2,6 @@ import {
   buildBlock,
   loadHeader,
   loadFooter,
-  decorateButtons,
   decorateIcons,
   decorateSections,
   decorateBlocks,
@@ -12,6 +11,58 @@ import {
   loadSections,
   loadCSS,
 } from './aem.js';
+
+/**
+ * Decorates buttons with DA preview compatibility
+ * Normalizes mark order to match Helix (https://github.com/adobe/da-live/issues/627)
+ * @param {Element} element container element
+ */
+function decorateButtons(element) {
+  element.querySelectorAll('a').forEach((a) => {
+    a.title = a.title || a.textContent;
+    if (a.href !== a.textContent) {
+      let up = a.parentElement;
+      let twoup = a.parentElement?.parentElement;
+      if (!a.querySelector('img')) {
+        // Normalize mark order for DA preview
+        if (a.children.length === 1 && a.firstElementChild) {
+          const child = a.firstElementChild;
+          if (child.tagName === 'STRONG' || child.tagName === 'EM') {
+            const wrapper = child.cloneNode(false);
+            a.innerHTML = child.innerHTML;
+            a.parentElement.insertBefore(wrapper, a);
+            wrapper.appendChild(a);
+            up = a.parentElement;
+            twoup = up?.parentElement;
+          }
+        }
+
+        if (up?.children.length === 1 && (up.tagName === 'P' || up.tagName === 'DIV')) {
+          a.className = 'button';
+          up.classList.add('button-container');
+        }
+        if (
+          up?.children.length === 1
+          && up.tagName === 'STRONG'
+          && twoup?.children.length === 1
+          && twoup.tagName === 'P'
+        ) {
+          a.className = 'button primary';
+          twoup.classList.add('button-container');
+        }
+        if (
+          up?.children.length === 1
+          && up.tagName === 'EM'
+          && twoup?.children.length === 1
+          && twoup.tagName === 'P'
+        ) {
+          a.className = 'button secondary';
+          twoup.classList.add('button-container');
+        }
+      }
+    }
+  });
+}
 
 /**
  * Builds hero block and prepends to main in a new section.
